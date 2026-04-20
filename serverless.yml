@@ -1,0 +1,71 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: universidadnacionalhonduras
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: test
+
+provider:
+  name: aws
+  runtime: python3.12
+  apiGateway:
+    binaryMediaTypes:
+      - 'multipart/form-data'
+    metrics: true
+    description: Test API Gateway in Serverless Framework for VOAE Chatbot
+
+  websocketsApiName: test-websocket-api
+  websocketsDescription: Test Websocket API in Serverless Framework for VOAE Chatbot
+  websocketsApiRouteSelectionExpression: $request.body.action
+
+
+layers:
+  groq:
+    path: layers/groq
+    name: groq
+    description: Groq client library for Python
+    compatibleRuntimes:
+      - python3.12
+    compatibleArchitectures:
+      - x86_64
+
+package:
+  individually: true
+
+
+functions:
+  hello:
+    handler: handler.hello
+    events:
+      - http:
+          path: /hello
+          method: get
+    package:
+      include:
+        - handler.py
+    environment:
+      GREETING: "Hello, World!"
+    layers:
+      - { Ref: GroqLambdaLayer }
+
+
+  goodbye:
+    handler: goodbye.goodbye
+    events: 
+      - http:
+          path: "/goodbye"
+          method: get
+    package:
+      include:
+        - goodbye.py
+    environment:
+      FAREWELL: ${env:FAREWELL}
+
+
+  websocket:
+    handler: websocketf.ws
+    events:
+      - websocket:
+          route: wshello
+          routeResponseSelectionExpression: $default
+    package:
+      include:
+        - websocketf.py
